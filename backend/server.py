@@ -1,9 +1,13 @@
 from fastapi import FastAPI, APIRouter, HTTPException, Depends, status, Request, UploadFile, File, Form
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
+from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorGridFSBucket
+from bson import ObjectId
+from bson.errors import InvalidId
+from gridfs.errors import NoFile
 import os
 import logging
 from pathlib import Path
@@ -21,7 +25,7 @@ import re
 import io
 import base64
 import requests
-from PIL import Image
+from PIL import Image, ImageOps
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
@@ -29,6 +33,7 @@ load_dotenv(ROOT_DIR / '.env')
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
+fs_bucket = AsyncIOMotorGridFSBucket(db)
 
 # Razorpay setup
 RAZORPAY_KEY_ID = os.environ.get('RAZORPAY_KEY_ID', '')
@@ -923,10 +928,9 @@ async def admin_delete_product(product_id: str, admin: dict = Depends(get_curren
     await db.products.delete_one({'id': product_id})
     return {'message': 'Product deleted successfully', 'id': product_id}
 
-UPLOAD_PRODUCTS_DIR = ROOT_DIR.parent / "frontend" / "public" / "images" / "products"
-ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-ALLOWED_IMAGE_MIME_TYPES = {"image/jpeg", "image/png", "image/webp", "image/jpg"}
-MAX_IMAGE_FILE_SIZE = 5 * 1024 * 1024  # 5MB
+MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024  # 10MB
+MAX_IMAGE_WIDTH = 1200
+IMAGE_JPEG_QUALITY = 80
 
 @api_router.post("/admin/products/upload-image")
 async def admin_upload_product_image(
@@ -934,25 +938,18 @@ async def admin_upload_product_image(
     admin: dict = Depends(get_current_admin)
 ):
     original_filename = file.filename or "image.jpg"
-    ext = Path(original_filename).suffix.lower()
-    if ext not in ALLOWED_IMAGE_EXTENSIONS:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid file type. Only JPG, PNG, and WebP images are allowed."
-        )
-
     content_type = (file.content_type or "").lower()
-    if content_type and content_type not in ALLOWED_IMAGE_MIME_TYPES:
+    if content_type and not content_type.startswith("image/") and content_type != "application/octet-stream":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid content type. Only JPG, PNG, and WebP images are allowed."
+            detail="Invalid file type. Only image files are allowed."
         )
 
-    content = await file.read()
+    content = await file.read(MAX_IMAGE_FILE_SIZE + 1)
     if len(content) > MAX_IMAGE_FILE_SIZE:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="File size exceeds maximum allowed limit of 5MB."
+            detail="File size exceeds maximum allowed limit of 10MB."
         )
     if len(content) == 0:
         raise HTTPException(
@@ -960,34 +957,90 @@ async def admin_upload_product_image(
             detail="Uploaded file is empty."
         )
 
+    try:
+        img = Image.open(io.BytesIO(content))
+        img = ImageOps.exif_transpose(img)
+        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+            rgba = img.convert("RGBA")
+            background = Image.new("RGB", rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.split()[3])
+            img = background
+        elif img.mode != "RGB":
+            img = img.convert("RGB")
+        else:
+            img.load()
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid image file. Please upload a valid image."
+        )
+
+    if img.width > MAX_IMAGE_WIDTH:
+        ratio = MAX_IMAGE_WIDTH / float(img.width)
+        new_height = max(1, int(round(img.height * ratio)))
+        img = img.resize((MAX_IMAGE_WIDTH, new_height), Image.Resampling.LANCZOS)
+
+    output_buffer = io.BytesIO()
+    img.save(output_buffer, format="JPEG", quality=IMAGE_JPEG_QUALITY, optimize=True)
+    jpeg_bytes = output_buffer.getvalue()
+    output_buffer.seek(0)
+
     base_stem = Path(original_filename).stem
     slug = re.sub(r'[^a-zA-Z0-9_-]', '-', base_stem).strip('-').lower()
     slug = re.sub(r'-+', '-', slug)
     if not slug:
         slug = "product"
 
-    normalized_ext = ".jpg" if ext == ".jpeg" else ext
     timestamp = int(datetime.now(timezone.utc).timestamp())
-    filename = f"{slug}-{timestamp}{normalized_ext}"
+    filename = f"{slug}-{timestamp}-{uuid.uuid4().hex[:6]}.jpg"
 
-    UPLOAD_PRODUCTS_DIR.mkdir(parents=True, exist_ok=True)
-    destination_path = UPLOAD_PRODUCTS_DIR / filename
-    if destination_path.exists():
-        filename = f"{slug}-{timestamp}-{uuid.uuid4().hex[:6]}{normalized_ext}"
-        destination_path = UPLOAD_PRODUCTS_DIR / filename
+    file_id = await fs_bucket.upload_from_stream(
+        filename,
+        io.BytesIO(jpeg_bytes),
+        metadata={
+            "contentType": "image/jpeg",
+            "original_filename": original_filename
+        }
+    )
 
-    with open(destination_path, "wb") as f:
-        f.write(content)
-
-    public_path = f"/images/products/{filename}"
-    logger.info(f"Product image uploaded: {destination_path} -> {public_path}")
+    file_id_str = str(file_id)
+    public_path = f"/api/images/{file_id_str}"
+    logger.info(f"Product image uploaded to GridFS: {filename} ({img.width}x{img.height}, {len(jpeg_bytes)} bytes) -> {public_path}")
 
     return {
         "url": public_path,
         "image_url": public_path,
         "path": public_path,
-        "filename": filename
+        "filename": filename,
+        "file_id": file_id_str
     }
+
+@api_router.get("/images/{file_id}")
+async def get_uploaded_image(file_id: str):
+    try:
+        object_id = ObjectId(file_id)
+    except (InvalidId, TypeError):
+        raise HTTPException(status_code=404, detail="Image not found")
+
+    try:
+        grid_out = await fs_bucket.open_download_stream(object_id)
+    except NoFile:
+        raise HTTPException(status_code=404, detail="Image not found")
+
+    metadata = grid_out.metadata or {}
+    content_type = metadata.get("contentType") or "image/jpeg"
+    headers = {"Cache-Control": "public, max-age=31536000"}
+    if grid_out.length is not None:
+        headers["Content-Length"] = str(grid_out.length)
+
+    async def image_stream():
+        while True:
+            chunk = await grid_out.readchunk()
+            if not chunk:
+                break
+            yield chunk
+
+    return StreamingResponse(image_stream(), media_type=content_type, headers=headers)
 
 # ==================== ADMIN ORDERS ROUTES ====================
 

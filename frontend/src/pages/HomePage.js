@@ -4,6 +4,7 @@ import axios from 'axios';
 import { ArrowRight, Truck, Award, RotateCcw, Lock, Instagram, Scissors, Camera, Store, Sparkles } from 'lucide-react';
 import { ProductCard } from '../components/common/ProductCard';
 import { clientReviews } from '../data/clientReviews';
+import { resolveImageUrl } from '../lib/utils';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL || 'http://localhost:8000';
 const API = `${BACKEND_URL}/api`;
@@ -833,7 +834,7 @@ const HomePage = () => {
                                             className="flex absolute top-1/2 -translate-y-1/2 right-3 sm:right-6 lg:left-[72%] lg:right-auto lg:-translate-x-1/2 h-[68%] sm:h-[78%] lg:h-[85%] aspect-[9/16] rounded-2xl overflow-hidden shadow-2xl items-center justify-center border border-white/20 bg-black/20 z-20 pointer-events-auto"
                                         >
                                             <img 
-                                                src={slide.image} 
+                                                src={resolveImageUrl(slide.image)} 
                                                 alt={slide.title1 ? `${slide.title1} ${slide.title2 || ''} - Jaridar Fashion Couture`.trim() : (slide.tabName || 'Jaridar Hero Banner')} 
                                                 className="w-full h-full object-cover origin-top"
                                                 style={{ objectPosition: slide.objectPosition || 'center 35%' }}
@@ -991,7 +992,7 @@ const HomePage = () => {
                                             data-testid={`category-${category.id}`}
                                         >
                                             <img 
-                                                src={editorialImg}
+                                                src={resolveImageUrl(editorialImg)}
                                                 alt={`${category.name} Collection - Jaridar Fashion Couture`}
                                                 className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
                                                 loading="lazy"
@@ -1266,7 +1267,7 @@ const HomePage = () => {
                                             {item.photo && item.photo.trim() !== '' && (
                                                 <div className="w-14 h-14 rounded-full overflow-hidden border-2 border-[#C2255C]/30 mb-2">
                                                     <img 
-                                                        src={item.photo} 
+                                                        src={resolveImageUrl(item.photo)} 
                                                         alt={item.name} 
                                                         className="w-full h-full object-cover" 
                                                         loading="lazy" 

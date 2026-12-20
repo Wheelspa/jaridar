@@ -5,6 +5,7 @@ import { Minus, Plus, X, ShoppingBag, ArrowRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { toast } from 'sonner';
+import { resolveImageUrl } from '../lib/utils';
 
 const CartPage = () => {
     const navigate = useNavigate();
@@ -113,7 +114,7 @@ const CartPage = () => {
                                     <div className="col-span-12 md:col-span-6 flex gap-3">
                                         <Link to={`/product/${item.product_id}`} className="w-16 h-20 flex-shrink-0 rounded-sm overflow-hidden border border-[#E5E7EB] bg-white">
                                             <img 
-                                                src={item.product_image}
+                                                src={resolveImageUrl(item.product_image)}
                                                 alt={item.product_name}
                                                 className="w-full h-full object-cover"
                                             />

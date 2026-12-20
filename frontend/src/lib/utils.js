@@ -57,3 +57,14 @@ export function formatAttributeLabel(val) {
     if (KNOWN_ATTRIBUTE_LABELS[val]) return KNOWN_ATTRIBUTE_LABELS[val];
     return String(val).replace(/[-_]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 }
+
+const BACKEND_BASE_URL = (process.env.REACT_APP_BACKEND_URL || '').replace(/\/+$/, '');
+
+export function resolveImageUrl(src) {
+    if (!src || typeof src !== 'string') return src;
+    const trimmed = src.trim();
+    if (trimmed.startsWith('/api/images/')) {
+        return `${BACKEND_BASE_URL}${trimmed}`;
+    }
+    return trimmed;
+}

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
+import { resolveImageUrl } from '../../lib/utils';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -437,7 +438,7 @@ export const TryOnModal = ({ isOpen, onClose, product, isAuthenticated, priceInr
                             {/* Product Info Thumbnail */}
                             <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-xl border border-gray-100">
                                 <img 
-                                    src={product?.images?.[0] || '/images/placeholder.jpg'} 
+                                    src={resolveImageUrl(product?.images?.[0]) || '/images/placeholder.jpg'} 
                                     alt={product?.name}
                                     className="w-14 h-16 object-cover rounded-lg border border-gray-200 shrink-0"
                                 />

@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useWishlist } from '../../context/WishlistContext';
 import { useCart } from '../../context/CartContext';
 import { toast } from 'sonner';
-import { formatAttributeLabel } from '../../lib/utils';
+import { formatAttributeLabel, resolveImageUrl } from '../../lib/utils';
 
 export const ProductCard = ({ product }) => {
     const { isAuthenticated } = useAuth();
@@ -74,7 +74,7 @@ export const ProductCard = ({ product }) => {
                 {/* Edge-to-edge Image at top */}
                 <div className="relative aspect-[3/4] overflow-hidden bg-white">
                     <img 
-                        src={product.images[0]} 
+                        src={resolveImageUrl(product.images[0])} 
                         alt={product.name ? `${product.name} - Jaridar Fashion Couture` : 'Jaridar Couture Product'}
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-out"
                         style={{ objectPosition: 'center top' }}

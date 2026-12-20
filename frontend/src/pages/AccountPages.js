@@ -9,6 +9,7 @@ import { ProductCard } from '../components/common/ProductCard';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
+import { resolveImageUrl } from '../lib/utils';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -185,7 +186,7 @@ const OrdersPage = () => {
                                 {order.items.slice(0, 3).map((item, i) => (
                                     <div key={i} className="flex gap-3">
                                         <div className="w-16 h-20 bg-white border border-[#E5E7EB] rounded overflow-hidden">
-                                            <img src={item.product_image} alt={item.product_name} className="w-full h-full object-cover" />
+                                            <img src={resolveImageUrl(item.product_image)} alt={item.product_name} className="w-full h-full object-cover" />
                                         </div>
                                         <div>
                                             <p className="text-sm font-medium text-charcoal truncate max-w-[150px]">{item.product_name}</p>
@@ -293,7 +294,7 @@ const OrderDetailPage = () => {
                     {order.items.map((item, i) => (
                         <div key={i} className="py-4 flex gap-4">
                             <div className="w-20 h-24 bg-white border border-[#E5E7EB] rounded overflow-hidden flex-shrink-0">
-                                <img src={item.product_image} alt={item.product_name} className="w-full h-full object-cover" />
+                                <img src={resolveImageUrl(item.product_image)} alt={item.product_name} className="w-full h-full object-cover" />
                             </div>
                             <div className="flex-1">
                                 <p className="font-medium text-charcoal">{item.product_name}</p>

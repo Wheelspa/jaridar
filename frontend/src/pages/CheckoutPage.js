@@ -8,6 +8,7 @@ import { useCart } from '../context/CartContext';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
+import { resolveImageUrl } from '../lib/utils';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -426,7 +427,7 @@ const CheckoutPage = () => {
                                     <div key={item.id} className="flex gap-3 text-xs">
                                         <div className="w-14 h-16 bg-white rounded-sm overflow-hidden border border-[#E5E7EB] flex-shrink-0">
                                             <img 
-                                                src={item.product_image}
+                                                src={resolveImageUrl(item.product_image)}
                                                 alt={item.product_name}
                                                 className="w-full h-full object-cover"
                                             />

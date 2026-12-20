@@ -11,7 +11,7 @@ import { ProductCard } from '../components/common/ProductCard';
 import { TryOnModal } from '../components/product/TryOnModal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { toast } from 'sonner';
-import { formatAttributeLabel } from '../lib/utils';
+import { formatAttributeLabel, resolveImageUrl } from '../lib/utils';
 import { buildWhatsAppLink } from '../config/contact';
 import { WhatsAppIcon } from '../components/common/WhatsAppIcon';
 
@@ -350,7 +350,7 @@ Link: ${pageUrl}`;
                                         className="w-full h-full flex-shrink-0 flex items-center justify-center bg-[#F9FAFB]"
                                     >
                                         <img 
-                                            src={img} 
+                                            src={resolveImageUrl(img)} 
                                             alt={`${product.name} - View ${idx + 1}`}
                                             className="w-full h-full object-contain pointer-events-none"
                                             loading={idx === 0 ? "eager" : "lazy"}
@@ -440,7 +440,7 @@ Link: ${pageUrl}`;
                                         data-testid={`gallery-thumb-${i}`}
                                     >
                                         <img 
-                                            src={img} 
+                                            src={resolveImageUrl(img)} 
                                             alt={`${product.name} thumbnail ${i + 1}`} 
                                             className="w-full h-full object-contain" 
                                         />
@@ -813,7 +813,7 @@ Link: ${pageUrl}`;
                         onClick={(e) => e.stopPropagation()}
                     >
                         <img 
-                            src={product.images[lightboxIndex]} 
+                            src={resolveImageUrl(product.images[lightboxIndex])} 
                             alt={`${product.name} zoom ${lightboxIndex + 1}`}
                             className="max-w-full max-h-[90vh] object-contain rounded shadow-2xl"
                             data-testid="lightbox-image"

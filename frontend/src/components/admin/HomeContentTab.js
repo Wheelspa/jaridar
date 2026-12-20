@@ -6,6 +6,7 @@ import {
     Plus, ChevronUp, ChevronDown
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { resolveImageUrl } from '../../lib/utils';
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -850,7 +851,7 @@ export const HomeContentTab = () => {
                                                 <div className="bg-white border border-[#E5E7EB] rounded-xl p-3 flex items-center gap-3">
                                                     <div className="w-16 h-16 rounded-lg bg-black/10 overflow-hidden shrink-0 border border-[#E5E7EB]">
                                                         <img 
-                                                            src={slide.image} 
+                                                            src={resolveImageUrl(slide.image)} 
                                                             alt={`Slide ${index + 1} background`}
                                                             className="w-full h-full object-cover" 
                                                         />

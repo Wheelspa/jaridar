@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Plus, Edit, Trash2, Package, Search, RefreshCw, X, Eye, ShoppingBag, Truck, CheckCircle, Clock, Tags, ChevronUp, ChevronDown, Upload, Loader2, Image as ImageIcon, Users, Star, MessageSquare, Mail, Download, LayoutDashboard, AlertTriangle, TrendingUp, IndianRupee, Sliders } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { HomeContentTab } from '@/components/admin/HomeContentTab';
+import { resolveImageUrl } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -591,14 +592,13 @@ export default function AdminPage() {
     const uploadImageFile = async (file) => {
         if (!file) return;
 
-        const validExtensions = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-        if (!validExtensions.includes(file.type.toLowerCase()) && !file.name.match(/\.(jpg|jpeg|png|webp)$/i)) {
-            toast.error('Invalid file type. Please upload a JPG, PNG, or WebP image.');
+        if (!file.type.toLowerCase().startsWith('image/') && !file.name.match(/\.(jpg|jpeg|png|webp|gif|bmp|tiff?)$/i)) {
+            toast.error('Invalid file type. Please upload an image file.');
             return;
         }
 
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error('File size exceeds 5MB limit.');
+        if (file.size > 10 * 1024 * 1024) {
+            toast.error('File size exceeds 10MB limit.');
             return;
         }
 
@@ -1207,7 +1207,7 @@ export default function AdminPage() {
                                                         <div className="flex items-center gap-3">
                                                             {firstImg ? (
                                                                 <img
-                                                                    src={firstImg}
+                                                                    src={resolveImageUrl(firstImg)}
                                                                     alt={p.name}
                                                                     className="w-10 h-10 object-cover rounded-md border border-[#E5E7EB] flex-shrink-0"
                                                                 />
@@ -1326,7 +1326,7 @@ export default function AdminPage() {
                                         <TableRow key={product.id} className="border-b border-[#E5E7EB]">
                                             <TableCell>
                                                 <img
-                                                    src={product.images && product.images[0] ? product.images[0] : 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=600'}
+                                                    src={product.images && product.images[0] ? resolveImageUrl(product.images[0]) : 'https://images.unsplash.com/photo-1583391733956-3750e0ff4e8b?w=600'}
                                                     alt={product.name}
                                                     className="w-12 h-12 object-cover rounded-md border border-[#E5E7EB]"
                                                 />
@@ -1912,7 +1912,7 @@ export default function AdminPage() {
                                                         <div className="flex items-center gap-3">
                                                             {r.product_image ? (
                                                                 <img
-                                                                    src={r.product_image}
+                                                                    src={resolveImageUrl(r.product_image)}
                                                                     alt={r.product_name}
                                                                     className="w-10 h-10 object-cover rounded-md border border-[#E5E7EB] flex-shrink-0"
                                                                 />
@@ -2348,7 +2348,7 @@ export default function AdminPage() {
                                                         <span className="text-sm text-[#4B5563]"> or drag and drop here</span>
                                                     </div>
                                                     <p className="text-xs text-[#6B7280]">
-                                                        JPG, PNG, or WebP up to 5MB &bull; Automatically saved to catalog
+                                                        JPG, PNG, or WebP up to 10MB &bull; Automatically saved to catalog
                                                     </p>
                                                 </>
                                             )}
@@ -2372,7 +2372,7 @@ export default function AdminPage() {
                                                 {imageList.map((url, idx) => (
                                                     <div key={idx} className="relative group w-20 h-20 rounded-md border border-[#E5E7EB] overflow-hidden bg-white flex-shrink-0 shadow-xs">
                                                         <img
-                                                            src={url}
+                                                            src={resolveImageUrl(url)}
                                                             alt={`Product thumbnail ${idx + 1}`}
                                                             className="w-full h-full object-cover"
                                                             onError={(e) => {
@@ -2562,7 +2562,7 @@ export default function AdminPage() {
                                                         <div className="flex items-center gap-3">
                                                             {item.product_image && (
                                                                 <img
-                                                                    src={item.product_image}
+                                                                    src={resolveImageUrl(item.product_image)}
                                                                     alt={item.product_name}
                                                                     className="w-10 h-12 object-cover rounded border border-[#E5E7EB]"
                                                                 />
